@@ -2057,8 +2057,7 @@ def get_operators(df):
             ops.update(valid.astype(int).unique())
     return sorted(ops)
 
-all_operators = get_operators(df)
-
+all_operators = [str(op) for op in get_operators(df)]
 # ────────────────────────────────────────────────
 # سایدبار: فیلترها
 # ────────────────────────────────────────────────
@@ -2066,12 +2065,12 @@ with st.sidebar:
     st.header("🔍 فیلترهای پیشرفته")
     
     # انتخاب پرسنل
+    operator_options = ["همه پرسنل"] + all_operators
+
     operator_selected = st.selectbox(
         "👤 شماره پرسنل",
-        options=["همه پرسنل"] + all_operators,
-        key="operator_select",
-        format_func=lambda x: f"🔹 {x}" if isinstance(x, int) else x
-    )
+options=operator_options,
+    key="operator_select"    )
     
     # فیلتر سال
     years = ["همه سال‌ها"] + sorted(df['سال'].dropna().astype(int).unique().tolist())
@@ -2115,7 +2114,11 @@ if selected_month != "همه ماه‌ها":
     df_f = df_f[df_f['ماه'] == MONTH_MAP[selected_month]]
 
 # فیلتر پرسنل
-if operator_selected != "همه پرسنل" and isinstance(operator_selected, int):
+if operator_selected != "همه پرسنل":
+    op_num = int(operator_selected)
+    op1_numeric = pd.to_numeric(df_f['شماره اپراتور1'], errors='coerce')
+    op2_numeric = pd.to_numeric(df_f['شماره اپراتور2'], errors='coerce')
+    df_f = df_f[(op1_numeric == op_num) | (op2_numeric == op_num)].copy()
     op_num = operator_selected
     op1_numeric = pd.to_numeric(df_f['شماره اپراتور1'], errors='coerce')
     op2_numeric = pd.to_numeric(df_f['شماره اپراتور2'], errors='coerce')
@@ -2360,7 +2363,7 @@ if operator_selected == "همه پرسنل":
     st.info("👈 برای مشاهده جزئیات، یک شماره پرسنل از منوی سمت راست انتخاب کنید.")
 else:
     try:
-        op_num = int(float(operator_selected))
+        op_num = int(operator_selected)
     except:
         st.error(f"❌ شماره پرسنل نامعتبر: {operator_selected}")
         st.stop()
